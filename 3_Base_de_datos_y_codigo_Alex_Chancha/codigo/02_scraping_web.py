@@ -9,7 +9,7 @@ import requests
 
 # Parámetros congelados
 FECHA_INICIO = "2017-01"
-FECHA_CORTE = "2025-12"
+FECHA_CORTE = "2024-12"
 CODIGO_REPORTE = "C-1234"      # Créditos directos y depósitos por oficina - Cajas Municipales
 PAUSA_SEG = 1
 HEADERS = {"User-Agent": "Mozilla/5.0 (investigacion academica UNCP - Finanzas I - Chancha Santiago Alex Omar - 2024200492K)"}
