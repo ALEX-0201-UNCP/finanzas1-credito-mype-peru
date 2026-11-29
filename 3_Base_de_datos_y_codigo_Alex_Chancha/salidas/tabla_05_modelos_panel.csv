@@ -1,15 +1,21 @@
-﻿Variable,(1) MCO agrupado,(2) EF departamento,(3) EF depto. y mes,(4) Sin Lima,(5) Per cápita
-ln(Depósitos),0.784***,0.738***,0.340***,0.341***,
-,(0.062),(0.063),(0.103),(0.107),
-ln(PBI departamental),-0.355***,0.245***,-0.044,-0.045,
-,(0.101),(0.074),(0.120),(0.121),
-ln(Población),0.299***,0.990***,-0.219,-0.226,
-,(0.090),(0.331),(0.326),(0.333),
-ln(Depósitos per cápita),,,,,0.440***
-,,,,,(0.091)
-ln(PBI per cápita),,,,,0.092
-,,,,,(0.090)
-Observaciones,2400,2400,2400,2304,2400
-R2,0.951,0.992,0.996,0.994,0.987
-EF departamento,No,Sí,Sí,Sí,Sí
-EF mes,No,No,Sí,Sí,Sí
+﻿Variable,(1) MCO agrupado,(2) EF depto. + tendencia,(3) EF depto. y mes,(4) Interacción tasa x ingreso,(5) Sin Lima,(6) Tasa de la banca
+ln(Depósitos),0.778***,0.374***,0.340***,0.346***,0.369***,0.350***
+,(0.064),(0.100),(0.103),(0.104),(0.105),(0.099)
+ln(PBI departamental),-0.350***,-0.093,-0.044,-0.056,-0.092,-0.043
+,(0.103),(0.093),(0.120),(0.116),(0.095),(0.098)
+ln(Población),0.300***,-0.074,-0.219,-0.238,-0.095,-0.139
+,(0.089),(0.273),(0.326),(0.318),(0.280),(0.294)
+Tasa mype CMAC (t-1),-0.010***,-0.005***,,,-0.005***,
+,(0.004),(0.001),,,(0.001),
+Tasa mype banca (t-1),,,,,,-0.006***
+,,,,,,(0.001)
+Tasa CMAC (t-1) x ln(PBI pc medio),,,,-0.004,,
+,,,,(0.005),,
+Ficticia garantía estatal,,-0.048***,,,-0.048***,-0.066***
+,,(0.012),,,(0.012),(0.010)
+"p-valor de la tasa, Driscoll-Kraay",0.045,0.156,,0.120,0.170,0.001
+Observaciones,2375,2375,2400,2375,2280,2375
+R2,0.952,0.995,0.996,0.996,0.993,0.995
+EF departamento,No,Sí,Sí,Sí,Sí,Sí
+EF mes,No,No,Sí,Sí,No,No
+Tendencia y ficticia COVID,No,Sí,No,No,Sí,Sí

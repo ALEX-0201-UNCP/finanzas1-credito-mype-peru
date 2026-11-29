@@ -4,10 +4,11 @@
 **Tema N.º 88:** Restricción financiera y acceso al crédito de la micro y pequeña empresa peruana
 **Unidad II, periodo 2026-II**
 
-## 1. Vía API no utilizada
-Por indicación del docente en clase, la Unidad II no exige la vía API. El trabajo usa solo la vía 2
-(descarga programática de archivos oficiales de la SBS y del INEI).
-Constancia escrita en ADESA o en el grupo del curso: **completar con fecha y enlace o captura**.
+## 1. Vía API
+Se incorporó la vía API (BCRPData) para la tasa mype, de modo que el trabajo usa las dos vías que pide la
+consigna escrita para la Unidad II. La API del BCRP es pública y no exige clave.
+Limitación: la tasa mype del BCRP es nacional, no departamental. Se armoniza uniéndola al panel por la fecha
+(la misma tasa para los 25 departamentos en cada mes) y se declara en el artículo.
 
 ## 2. No se encontró el crédito mype por departamento con frecuencia mensual
 El temario indica como fuente "SBS: créditos directos por tipo y departamento". Al revisar el portal de la SBS:
@@ -25,7 +26,8 @@ especializadas en microfinanzas. La aproximación se declara en el artículo.
 Confirmación del docente: **pendiente**.
 
 ## 3. Variables del temario que no se incluyeron
-- **Tasa mype:** el BCRP la publica a nivel nacional, no por departamento, y su fuente es una API (vía 1).
+El temario exige como mínimo 4 variables sustantivas de las 6 indicadas para el tema 88. Se usan 4:
+crédito mype (aproximado), tasa mype, PBI departamental y población. No se incluyen:
 - **Número de deudores:** solo disponible de forma semestral y en PDF con gráficos (CIIF-0001).
 - **Morosidad:** no se encontró por departamento y por mes en fuentes oficiales descargables.
 
@@ -39,4 +41,4 @@ Confirmación del docente: **pendiente**.
 
 ## 5. Ética de rastreo
 - Solo información pública, sin datos personales (Ley N.º 29733).
-- Pausa de 1 segundo entre solicitudes y User-Agent identificable en `02_scraping_web.py`.
+- Pausa de 1 segundo entre solicitudes y User-Agent identificable en `01_extraccion_api.py` y `02_scraping_web.py`.

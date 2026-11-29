@@ -1,15 +1,19 @@
 # Nombres y apellidos: Chancha Santiago Alex Omar
 # Código de matrícula: 2024200492K
 # Tema N.º 88: Restricción financiera y acceso al crédito de la micro y pequeña empresa peruana
-# Fecha de extracción: 2026-11-25  (actualizar si se vuelve a extraer)
+# Fecha de extracción: SBS e INEI 2026-11-25; BCRP 2026-11-29  (actualizar si se vuelve a extraer)
 
 # 03_limpieza_datos.py
-# Lee los datos crudos (Excel de la SBS y PDF del INEI) y construye el panel
-# 25 departamentos x meses, que se guarda en /datos_procesados.
+# Lee los datos crudos (JSON de la API del BCRP, Excel de la SBS y PDF del INEI) y construye
+# el panel 25 departamentos x meses, que se guarda en /datos_procesados.
+# Llave común: ubigeo + fecha (AAAA-MM). Las tasas del BCRP son nacionales y mensuales:
+# se unen solo por fecha, así que en un mismo mes todos los departamentos tienen la misma tasa.
 #
 # Variables del panel:
 #   credito_miles_soles     (endógena)  SBS: créditos directos de las entidades microfinancieras
 #   depositos_miles_soles   (exógena)   SBS: depósitos totales (no incluye empresas de créditos)
+#   tasa_mype_cmac          (exógena)   BCRP (API): tasa activa mype de las cajas municipales, % TEA
+#   tasa_mype_banca         (exógena)   BCRP (API): tasa activa mype de la banca múltiple, % TEA
 #   pbi_miles_soles_2007    (exógena)   INEI: PBI departamental, precios constantes de 2007
 #   poblacion               (exógena)   INEI: población al 30 de junio, estimaciones y proyecciones
 #   credito_per_capita_soles (derivada) crédito / población
@@ -17,7 +21,9 @@
 import os
 import re
 import glob
+import json
 import hashlib
+import numpy as np
 import unicodedata
 import pandas as pd
 import pdfplumber
@@ -40,6 +46,10 @@ PAGS_POBLACION = {             # Cuadro 3.68, repartido en 3 páginas (orden de 
 }
 UMBRAL_HUECO = 5.0             # separación (pt) que distingue "miles" de "otra columna"
 
+# Series del BCRP descargadas por 01_extraccion_api.py {código: nombre en el panel}
+SERIES_BCRP = {"PN07861NM": "tasa_mype_cmac", "PN07843NM": "tasa_mype_banca"}
+UMBRAL_ATIPICO = 4.0           # |z| de la variación mensual del crédito a partir del cual se marca un atípico
+
 # ---------------------------------------------------------------------------
 # 2. RUTAS RELATIVAS
 # ---------------------------------------------------------------------------
@@ -58,6 +68,7 @@ DIR_PROC = os.path.join(DIR_BASE, "datos_procesados")
 RUTA_SALIDA = os.path.join(DIR_PROC, f"datos_procesados_{CODIGO_MATRICULA}.csv")
 RUTA_PBI = os.path.join(DIR_CRUDOS, "inei_pbi", "inei_pbi_departamentos_2007_2024.pdf")
 RUTA_POB = os.path.join(DIR_CRUDOS, "inei_poblacion", "inei_poblacion_departamentos_1995_2030.pdf")
+DIR_BCRP = os.path.join(DIR_CRUDOS, "bcrp_tasas")
 
 # ---------------------------------------------------------------------------
 # 3. CÓDIGOS UBIGEO (INEI) Y NORMALIZACIÓN DE NOMBRES
@@ -242,6 +253,82 @@ def leer_poblacion(avisos):
     return pob
 
 # ---------------------------------------------------------------------------
+# 5b. BCRP: LECTURA DE LOS JSON DE LA API (tasa mype)
+# ---------------------------------------------------------------------------
+# La API devuelve los meses como "Ene.2017", "Feb.2017"... y los valores como texto.
+# Un mes sin dato viene como "n.d."; se deja vacío (NaN) y se avisa: no se imputa.
+MES_BCRP = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7,
+            "ago": 8, "sep": 9, "set": 9, "oct": 10, "nov": 11, "dic": 12}
+
+def fecha_bcrp(nombre):
+    """'Ene.2017' -> '2017-01'. Devuelve None si el texto no es un mes."""
+    m = re.match(r"\s*([^\W\d_]+)\.?\s*(\d{4})", str(nombre))
+    if not m:
+        return None
+    mes = MES_BCRP.get(clave(m.group(1))[:3])
+    return f"{m.group(2)}-{mes:02d}" if mes else None
+
+def leer_json_bcrp(ruta):
+    """Lee el JSON tal como lo guardó 01 (la API suele responder en UTF-8; si no, en latin-1)."""
+    with open(ruta, "rb") as f:
+        crudo = f.read()
+    try:
+        return json.loads(crudo.decode("utf-8"))
+    except UnicodeDecodeError:
+        return json.loads(crudo.decode("latin-1"))
+
+def leer_tasas_bcrp(avisos, fecha_inicio, fecha_corte):
+    """Devuelve un DataFrame con una fila por mes: fecha, tasa_mype_cmac, tasa_mype_banca."""
+    meses = lista_meses(fecha_inicio, fecha_corte)
+    tasas = pd.DataFrame({"fecha": meses})
+    for codigo, variable in SERIES_BCRP.items():
+        ruta = os.path.join(DIR_BCRP, f"{codigo}.json")
+        if not os.path.exists(ruta):
+            raise FileNotFoundError(f"Falta {ruta}. Ejecutar antes 01_extraccion_api.py")
+        js = leer_json_bcrp(ruta)
+        # Control 1: que la serie sea la de pequeña y microempresa (el nombre viene en el JSON)
+        nombre = js.get("config", {}).get("series", [{}])[0].get("name", "")
+        print(f"BCRP {codigo} -> {variable}: {nombre}")
+        if "pequenaymicroempresa" not in clave(nombre):
+            avisos.append(f"BCRP {codigo}: el nombre de la serie no dice 'Pequeña y Microempresa': {nombre}")
+        filas = [(fecha_bcrp(p.get("name")), (p.get("values") or [None])[0]) for p in js.get("periods", [])]
+        s = pd.DataFrame(filas, columns=["fecha", variable]).dropna(subset=["fecha"])
+        s[variable] = pd.to_numeric(s[variable], errors="coerce")       # "n.d." -> NaN
+        # Control 2: sin meses repetidos y con todos los meses del periodo
+        if s["fecha"].duplicated().any():
+            avisos.append(f"BCRP {codigo}: meses repetidos en el JSON")
+            s = s.drop_duplicates("fecha")
+        s = s[s["fecha"].isin(meses)]
+        faltan = sorted(set(meses) - set(s["fecha"]))
+        if faltan:
+            avisos.append(f"BCRP {codigo}: faltan {len(faltan)} meses en el JSON (ej. {faltan[:3]})")
+        tasas = tasas.merge(s, on="fecha", how="left")
+        nd = int(tasas[variable].isna().sum())
+        if nd:
+            avisos.append(f"BCRP {codigo}: {nd} meses sin dato (n.d.); quedan vacíos, no se imputan")
+        # Control 3: rango plausible de una TEA (en %)
+        fuera = tasas[(tasas[variable] <= 0) | (tasas[variable] >= 100)]
+        if len(fuera):
+            avisos.append(f"BCRP {codigo}: {len(fuera)} valores fuera de 0-100 %")
+    return tasas
+
+# ---------------------------------------------------------------------------
+# 5c. ATÍPICOS: se detectan y se informan, pero NO se modifican
+# ---------------------------------------------------------------------------
+def revisar_atipicos(panel, avisos):
+    """Marca variaciones mensuales del crédito muy alejadas de lo normal en cada departamento
+    (|z| > UMBRAL_ATIPICO). Los datos son oficiales: no se borran ni se corrigen, solo se reportan
+    para revisarlos contra la fuente y comentarlos en el artículo si corresponde."""
+    p = panel.sort_values(["ubigeo", "fecha"]).copy()
+    p["var_log"] = np.log(p["credito_miles_soles"].where(p["credito_miles_soles"] > 0)).groupby(p["ubigeo"]).diff()
+    z = p.groupby("ubigeo")["var_log"].transform(lambda x: (x - x.mean()) / x.std())
+    marcados = p[z.abs() > UMBRAL_ATIPICO]
+    for _, f in marcados.iterrows():
+        avisos.append(f"Atípico (no se modifica): {f['departamento']} {f['fecha']}, "
+                      f"variación mensual del crédito {np.expm1(f['var_log']) * 100:.1f} %")
+    print(f"Atípicos detectados en la variación mensual del crédito: {len(marcados)}")
+
+# ---------------------------------------------------------------------------
 # 6. PANEL FINAL
 # ---------------------------------------------------------------------------
 def lista_meses(fecha_inicio, fecha_corte):
@@ -257,6 +344,7 @@ def construir_panel(fecha_inicio=FECHA_INICIO, fecha_corte=FECHA_CORTE):
     avisos = []
     sbs = construir_sbs(avisos, fecha_inicio, fecha_corte)
     pbi, pob = leer_pbi(avisos), leer_poblacion(avisos)
+    tasas = leer_tasas_bcrp(avisos, fecha_inicio, fecha_corte)
 
     # Malla completa: 25 departamentos x todos los meses
     malla = pd.MultiIndex.from_product([sorted(NOMBRES), lista_meses(fecha_inicio, fecha_corte)],
@@ -272,7 +360,13 @@ def construir_panel(fecha_inicio=FECHA_INICIO, fecha_corte=FECHA_CORTE):
     panel["poblacion"] = [pob[u][a] for u, a in zip(panel["ubigeo"], panel["anio"])]
     panel["credito_per_capita_soles"] = (panel["credito_miles_soles"] * 1000 / panel["poblacion"]).round(2)
     panel["departamento"] = panel["ubigeo"].map(NOMBRES)
+
+    # Unión con el BCRP por la fecha (armonización: la tasa nacional del mes se asigna a los 25 departamentos)
+    panel = panel.merge(tasas, on="fecha", how="left", validate="many_to_one")
+    revisar_atipicos(panel, avisos)
+
     columnas = ["ubigeo", "departamento", "fecha", "credito_miles_soles", "depositos_miles_soles",
+                "tasa_mype_cmac", "tasa_mype_banca",
                 "pbi_miles_soles_2007", "poblacion", "credito_per_capita_soles"]
     return panel[columnas].sort_values(["ubigeo", "fecha"]).reset_index(drop=True), avisos
 
@@ -286,8 +380,8 @@ def sha256_archivo(ruta):
 # 7. VISTA EN EXCEL (solo para leer el panel con comodidad; NO reemplaza al CSV)
 # ---------------------------------------------------------------------------
 def guardar_vista_excel(panel):
-    """Guarda una copia ordenada del panel en /salidas/panel_vista.xlsx.
-    El archivo oficial sigue siendo el CSV de /datos_procesados (el hash es del CSV)."""
+    """Guarda una copia ordenada del panel en /datos_procesados/datos_procesados_<código>_vista.xlsx.
+    El archivo oficial es el CSV datos_procesados_<código>.csv (el hash SHA-256 es del CSV)."""
     from openpyxl.utils import get_column_letter
     from openpyxl.styles import Font, PatternFill, Alignment
     os.makedirs(DIR_PROC, exist_ok=True)
@@ -308,6 +402,9 @@ def guardar_vista_excel(panel):
                        "poblacion", "credito_per_capita_soles"):
                 for fila in range(2, len(panel) + 2):
                     hoja.cell(row=fila, column=i).number_format = "#,##0.00" if "per_capita" in col else "#,##0"
+            if col.startswith("tasa_"):
+                for fila in range(2, len(panel) + 2):
+                    hoja.cell(row=fila, column=i).number_format = "0.00"
     print("Vista en Excel guardada:", ruta)
 
 if __name__ == "__main__":

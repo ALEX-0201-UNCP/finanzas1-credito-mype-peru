@@ -576,3 +576,7 @@ RESUMEN empresas_financieras: 12 descargados, 96 ya existían, 0 fallidos de 108
 2026-11-26 19:18:38 | https://intranet2.sbs.gob.pe/estadistica/financiera/2017/Noviembre/C-4228-no2017.XLS | HTTP 200 | 100352 bytes
 2026-11-26 19:18:39 | https://intranet2.sbs.gob.pe/estadistica/financiera/2017/Diciembre/C-4228-di2017.XLS | HTTP 200 | 100352 bytes
 RESUMEN empresas_de_creditos: 12 descargados, 96 ya existían, 0 fallidos de 108 meses
+
+=== 2026-11-29 13:20:59 | API BCRPData | 2017-01 a 2024-12 ===
+2026-11-29 13:20:59 | https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN07861NM/json/2017-1/2024-12 | HTTP 200 | periodos: 96
+2026-11-29 13:21:01 | https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN07843NM/json/2017-1/2024-12 | HTTP 200 | periodos: 96

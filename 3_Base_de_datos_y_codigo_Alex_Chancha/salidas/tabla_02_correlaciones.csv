@@ -1,5 +1,6 @@
-﻿,ln_credito,ln_depositos,ln_pbi,ln_poblacion
-ln_credito,1.0,0.962,0.799,0.813
-ln_depositos,0.962,1.0,0.873,0.804
-ln_pbi,0.799,0.873,1.0,0.869
-ln_poblacion,0.813,0.804,0.869,1.0
+﻿,ln_credito,ln_depositos,ln_pbi,ln_poblacion,tasa_mype_cmac
+ln_credito,1.0,0.962,0.799,0.813,-0.109
+ln_depositos,0.962,1.0,0.873,0.804,-0.08
+ln_pbi,0.799,0.873,1.0,0.869,-0.01
+ln_poblacion,0.813,0.804,0.869,1.0,-0.016
+tasa_mype_cmac,-0.109,-0.08,-0.01,-0.016,1.0
