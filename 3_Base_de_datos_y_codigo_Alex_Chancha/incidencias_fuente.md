@@ -23,7 +23,7 @@ El temario indica como fuente "SBS: créditos directos por tipo y departamento".
 **Decisión:** aproximar el crédito mype con el crédito directo de las entidades microfinancieras
 (cajas municipales, cajas rurales, empresas financieras y empresas de créditos), que son las entidades
 especializadas en microfinanzas. La aproximación se declara en el artículo.
-Confirmación del docente: **pendiente**.
+Indicación del docente: en clase de la Unidad II, el docente indicó buscar alternativas justificadas cuando los datos no existan en la forma requerida. Esta aproximación se justifica en el artículo (secciones Variables y Limitaciones) con el dato de COPEME (2026): alrededor del 80 % de la cartera de las entidades microfinancieras corresponde a créditos a pequeña y microempresa.
 
 ## 3. Variables del temario que no se incluyeron
 El temario exige como mínimo 4 variables sustantivas de las 6 indicadas para el tema 88. Se usan 4:
@@ -32,7 +32,7 @@ crédito mype (aproximado), tasa mype, PBI departamental y población. No se inc
 - **Morosidad:** no se encontró por departamento y por mes en fuentes oficiales descargables.
 
 **Variable añadida:** depósitos por departamento (SBS), medidos en los mismos archivos que el crédito.
-Confirmación del docente: **pendiente**.
+Indicación del docente: en clase de la Unidad II, el docente indicó buscar alternativas justificadas. Los depósitos se incluyen como variable adicional porque provienen de los mismos reportes de la SBS y miden la captación local de ahorro.
 
 ## 4. Cobertura de datos
 - **Periodo:** enero de 2017 a diciembre de 2024 (96 meses). El PBI departamental del INEI llega solo hasta 2024.
