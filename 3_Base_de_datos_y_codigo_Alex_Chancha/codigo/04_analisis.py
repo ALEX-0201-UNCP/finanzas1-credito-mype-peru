@@ -12,12 +12,15 @@
 #   tabla_04_dispersion_anual.csv  tabla_05_modelos_panel.csv     tabla_06_tasas_y_credito_anual.csv
 #   fig_01_evolucion_nacional.png  fig_02_lima_vs_resto.png       fig_03_credito_per_capita_2024.png
 #   fig_04_dispersion.png          fig_05_coeficientes.png        fig_06_tasa_mype_y_credito.png
+#   tabla_07_depositos_credito_departamento.csv  fig_07_credito_pc_2017_vs_2024.png
+#   fig_08_depositos_vs_credito.png  fig_09_credito_por_departamento.png  (anexo del artículo)
 #   anim_01_depositos_vs_credito.gif  anim_02_ranking_credito_pc.gif
 
 import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import statsmodels.formula.api as smf
 
 # ---------------------------------------------------------------------------
@@ -297,6 +300,72 @@ b_tasa = m2.params["tasa_mype_cmac_l1"]
 print(f"\nLectura del modelo (2): 1 punto más de TEA en el mes previo se asocia con "
       f"{(np.exp(b_tasa) - 1) * 100:.2f} % de variación del crédito.")
 print("Listo: tablas y figuras guardadas en", DIR_SAL)
+
+# ---------------------------------------------------------------------------
+# 9b. MATERIAL COMPLEMENTARIO PARA EL ANEXO DEL ARTÍCULO
+#     tabla_07_depositos_credito_departamento.csv
+#     fig_07_credito_pc_2017_vs_2024.png
+#     fig_08_depositos_vs_credito.png
+#     fig_09_credito_por_departamento.png
+# ---------------------------------------------------------------------------
+# Tabla 7: depósitos sobre crédito y participación de cada departamento, enero 2017 y diciembre 2024
+t7 = pd.DataFrame({
+    "dep_sobre_credito_ene2017": a["depositos_miles_soles"] / a["credito_miles_soles"],
+    "dep_sobre_credito_dic2024": b["depositos_miles_soles"] / b["credito_miles_soles"],
+    "participacion_credito_ene2017_pct": a["credito_miles_soles"] / a["credito_miles_soles"].sum() * 100,
+    "participacion_credito_dic2024_pct": b["credito_miles_soles"] / b["credito_miles_soles"].sum() * 100,
+    "credito_pc_ene2017": a["credito_per_capita_soles"],
+    "credito_pc_dic2024": b["credito_per_capita_soles"],
+}).round(2).sort_values("dep_sobre_credito_dic2024", ascending=False)
+t7.index.name = "departamento"
+t7.to_csv(os.path.join(DIR_SAL, "tabla_07_depositos_credito_departamento.csv"), encoding="utf-8-sig")
+
+# Fig. 7: crédito per cápita al inicio y al final del periodo (una fila por departamento)
+o7 = t7.sort_values("credito_pc_dic2024")
+fig, ax = plt.subplots(figsize=(7, 7.5))
+y = range(len(o7))
+ax.hlines(y, o7["credito_pc_ene2017"], o7["credito_pc_dic2024"], color="lightgray", lw=2)
+ax.plot(o7["credito_pc_ene2017"], y, "o", ms=6, label=f"Enero {f0[:4]}")
+ax.plot(o7["credito_pc_dic2024"], y, "s", ms=6, label=f"Diciembre {f1[:4]}")
+ax.set_yticks(list(y))
+ax.set_yticklabels(o7.index)
+ax.set_xlabel("Soles por habitante")
+ax.set_title("Crédito microfinanciero per cápita: inicio y final del periodo")
+ax.grid(axis="y", alpha=0)
+ax.legend(loc="lower right")
+guardar_fig("fig_07_credito_pc_2017_vs_2024.png")
+
+# Fig. 8: relación entre depósitos y crédito (todas las observaciones, escala logarítmica)
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.scatter(df["depositos_miles_soles"] / 1000, df["credito_miles_soles"] / 1000, s=6, alpha=0.25, color="gray",
+           label="Departamento-mes")
+ax.scatter(b["depositos_miles_soles"] / 1000, b["credito_miles_soles"] / 1000, s=28, label=f"Diciembre {f1[:4]}")
+for dpto in ["Lima", "Arequipa", "Madre de Dios", "Loreto", "Callao", "Tumbes"]:
+    ax.annotate(dpto, (b.loc[dpto, "depositos_miles_soles"] / 1000, b.loc[dpto, "credito_miles_soles"] / 1000),
+                xytext=(4, 4), textcoords="offset points", fontsize=8)
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.set_xlabel("Depósitos (millones de soles, escala log.)")
+ax.set_ylabel("Crédito (millones de soles, escala log.)")
+ax.set_title("Depósitos y crédito de las entidades microfinancieras por departamento")
+ax.legend(loc="lower right")
+guardar_fig("fig_08_depositos_vs_credito.png")
+
+# Fig. 9: índice del crédito de cada departamento (enero 2017 = 100), un panel por departamento
+idx = df.pivot(index="fecha_dt", columns="departamento", values="credito_miles_soles")
+idx = idx / idx.iloc[0] * 100
+orden9 = idx.iloc[-1].sort_values(ascending=False).index
+fig, axes = plt.subplots(5, 5, figsize=(10, 9), sharex=True, sharey=True)
+for ax, dpto in zip(axes.flat, orden9):
+    ax.plot(idx.index, idx[dpto], lw=1.5)
+    ax.axhline(100, color="gray", lw=0.8)
+    ax.set_title(dpto, fontsize=9)
+    ax.tick_params(labelsize=7)
+    ax.xaxis.set_major_locator(mdates.YearLocator(2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+fig.suptitle("Índice del crédito microfinanciero por departamento (enero 2017 = 100)")
+guardar_fig("fig_09_credito_por_departamento.png")
+print("Material del anexo guardado en", DIR_SAL)
 
 # ---------------------------------------------------------------------------
 # 10. ANIMACIONES (GIF) PARA LA EXPOSICIÓN
