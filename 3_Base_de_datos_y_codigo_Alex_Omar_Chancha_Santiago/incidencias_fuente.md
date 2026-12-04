@@ -42,3 +42,11 @@ Indicación del docente: en clase de la Unidad II, el docente indicó buscar alt
 ## 5. Ética de rastreo
 - Solo información pública, sin datos personales (Ley N.º 29733).
 - Pausa de 1 segundo entre solicitudes y User-Agent identificable en `01_extraccion_api.py` y `02_scraping_web.py`.
+
+
+## 6. Rangos de fechas en log_ejecucion.txt
+- Las primeras corridas del script 02 (24 y 25 de noviembre de 2026) usaron rangos distintos al final
+  (desde 2018-01 o 2017-01 hasta 2025-12); por eso `log_ejecucion.txt` registra descargas de 2025.
+- Después la fecha de corte se fijó en `FECHA_CORTE = "2024-12"`, porque el PBI departamental del INEI
+  solo llega a 2024, y los archivos de 2025 se retiraron de `/datos_crudos`.
+- El log se conserva completo, sin editar, como registro de todas las extracciones.
